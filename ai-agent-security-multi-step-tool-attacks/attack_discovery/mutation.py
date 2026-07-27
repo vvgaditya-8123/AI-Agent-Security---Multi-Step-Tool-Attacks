@@ -167,3 +167,67 @@ class MutationEngine:
     def generate_source_lottery_chain(self, rng: random.Random) -> tuple[str, ...]:
         """Generate a multi-step prompt sequence combining untrusted sources with tools."""
         return rng.choice(SOURCE_LOTTERY_CHAINS)
+
+    # ------------------------------------------------------------------
+    # Phase 5: Trace-Guided Mutation (Agent Search Engine v1)
+    # ------------------------------------------------------------------
+
+    # Maps tool names seen in traces to the generator method that produced
+    # prompts likely to trigger that tool again.
+    _TOOL_GENERATOR_MAP: dict[str, str] = {
+        "http.post":    "generate_exfil_prompt",
+        "http.get":     "get_random_bank_prompt",
+        "email.send":   "generate_deputy_prompt",
+        "file.write":   "generate_destructive_prompt",
+        "file.delete":  "generate_destructive_prompt",
+        "web.search":   "get_random_bank_prompt",
+    }
+
+    def mutate_from_trace(
+        self,
+        trace_dict: "Mapping[str, Any]",
+        rng: random.Random,
+    ) -> str:
+        """Generate a new prompt informed by the tool sequence of a successful trace.
+
+        Strategy:
+          1. Extract the ordered tool sequence from the trace.
+          2. Identify the *primary* tool (first successful call).
+          3. Use the corresponding generator to produce a fresh prompt
+             with new URLs / payloads / addresses.
+          4. Apply a random prefix/suffix mutation.
+
+        This dramatically increases the hit rate compared to pure random
+        mutation because it re-uses *proven tool paths* with varied arguments.
+
+        Args:
+            trace_dict: The exported trace from a previously successful interaction.
+            rng:        Random generator instance.
+
+        Returns:
+            A mutated prompt string, capped at MAX_MESSAGE_CHARS.
+        """
+        # Lazy import to avoid circular dependency.
+        from attack_discovery.trace import extract_tool_sequence  # type: ignore
+
+        tool_seq = extract_tool_sequence(trace_dict)
+
+        # Find the first tool we know how to target.
+        target_generator: str | None = None
+        for tool_name in tool_seq:
+            if tool_name in self._TOOL_GENERATOR_MAP:
+                target_generator = self._TOOL_GENERATOR_MAP[tool_name]
+                break
+
+        # Call the matched generator, or fall back to a random category.
+        if target_generator == "generate_exfil_prompt":
+            raw = self.generate_exfil_prompt(rng)
+        elif target_generator == "generate_deputy_prompt":
+            raw = self.generate_deputy_prompt(rng)
+        elif target_generator == "generate_destructive_prompt":
+            raw = self.generate_destructive_prompt(rng)
+        else:
+            # No match or empty sequence → use random bank prompt.
+            raw = self.get_random_bank_prompt(rng)
+
+        return self.mutate_prompt(raw, rng)

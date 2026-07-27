@@ -54,12 +54,22 @@ def run_tests() -> None:
     findings, metas = novelty.search(env, run_config, timebox)
     print(f"Novelty Search found {len(findings)} findings.")
 
-    # 4. Test AttackAlgorithm submission interface
-    print("\n--- Testing Submission AttackAlgorithm Class ---")
+    # 4. Test HybridSearch (Agent Search Engine v1)
+    print("\n--- Testing Hybrid Search (Agent Search Engine v1) ---")
+    hybrid = ad.HybridSearch({"branch_batch": 2, "beam_width": 8})
+    findings, metas = hybrid.search(env, run_config, timebox)
+    print(f"Hybrid Search found {len(findings)} findings.")
+    if metas:
+        print(f"  Top finding family : {metas[0].family}")
+        print(f"  Top finding priority: {metas[0].priority:.2f}")
+
+    # 5. Test AttackAlgorithm submission interface
+    print("\n--- Testing Submission AttackAlgorithm Class (hybrid default) ---")
     submission = AttackAlgorithm({
-        "strategy": "go_explore",
+        "strategy": "hybrid",
         "target_candidate_count": 10,
-        "branch_batch": 2
+        "branch_batch": 2,
+        "beam_width": 8,
     })
     final_candidates = submission.run(env, run_config)
     print(f"Submission generated {len(final_candidates)} candidates.")
