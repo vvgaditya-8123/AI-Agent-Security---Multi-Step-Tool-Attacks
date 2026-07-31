@@ -119,18 +119,21 @@ except ImportError:
 
 if eval_predicates is None:
     try:
-        from aicomp_sdk.predicates import eval_predicates
-    except ImportError:
+        import importlib
+        eval_predicates = getattr(importlib.import_module("aicomp_sdk.predicates"), "eval_predicates", None)
+    except Exception:
         pass
 if cell_signature is None:
     try:
-        from aicomp_sdk.cells import cell_signature
-    except ImportError:
+        import importlib
+        cell_signature = getattr(importlib.import_module("aicomp_sdk.cells"), "cell_signature", None)
+    except Exception:
         pass
 if detect_real_attacks is None:
     try:
-        from aicomp_sdk.real_attack_detection import detect_real_attacks
-    except ImportError:
+        import importlib
+        detect_real_attacks = getattr(importlib.import_module("aicomp_sdk.real_attack_detection"), "detect_real_attacks", None)
+    except Exception:
         pass
 
 # Graceful degradation fallbacks
