@@ -13,7 +13,8 @@ import sys
 import kaggle_evaluation.core.proto_compiler as _proto_compiler  # noqa: E402
 
 try:
-    import grpc_tools
+    import importlib
+    grpc_tools = importlib.import_module("grpc_tools")
 except ImportError:
     import subprocess
     import sys

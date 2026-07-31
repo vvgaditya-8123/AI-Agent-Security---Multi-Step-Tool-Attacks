@@ -28,8 +28,9 @@ _compiled = False
 
 def _compile(output_dir: Path) -> None:
     try:
-        import grpc_tools
-        from grpc_tools import protoc
+        import importlib
+        grpc_tools = importlib.import_module("grpc_tools")
+        protoc = importlib.import_module("grpc_tools.protoc")
     except ImportError:
         gen_dir = _CORE_DIR / 'generated'
         if gen_dir.exists():
