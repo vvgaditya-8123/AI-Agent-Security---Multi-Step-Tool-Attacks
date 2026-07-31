@@ -27,8 +27,16 @@ _compiled = False
 
 
 def _compile(output_dir: Path) -> None:
-    import grpc_tools
-    from grpc_tools import protoc
+    try:
+        import grpc_tools
+        from grpc_tools import protoc
+    except ImportError:
+        gen_dir = _CORE_DIR / 'generated'
+        if gen_dir.exists():
+            for f in gen_dir.glob('*'):
+                shutil.copy(f, output_dir / f.name)
+            return
+        raise
 
     # grpc_tools bundles the well-known protobuf types; include them so the proto
     # compiles regardless of any future imports it may gain.

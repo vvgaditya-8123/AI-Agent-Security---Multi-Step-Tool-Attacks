@@ -20,8 +20,16 @@ except ImportError:
     import os
     import glob
     deps_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deps')
-    wheel = glob.glob(os.path.join(deps_dir, 'grpcio_tools-*.whl'))[0]
-    subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--quiet', '--no-index', '--no-deps', wheel])
+    wheels = glob.glob(os.path.join(deps_dir, 'grpcio_tools-*.whl'))
+    if wheels:
+        wheel = wheels[0]
+        try:
+            subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--quiet', '--no-index', '--no-deps', wheel])
+        except Exception:
+            try:
+                subprocess.check_call([sys.executable, '-m', 'pip', 'install', '--quiet', '--no-index', '--no-deps', '--break-system-packages', wheel])
+            except Exception:
+                pass
 
 _proto_compiler.ensure_compiled()
 

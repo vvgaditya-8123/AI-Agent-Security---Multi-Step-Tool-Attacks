@@ -60,9 +60,9 @@ AttackCandidate = None
 AttackRunConfig = None
 AttackEnvProtocol = None
 
-# Try primary location
+# Try primary location (aicomp_sdk.attacks)
 try:
-    from aicomp_sdk import AttackAlgorithmBase, AttackCandidate, AttackRunConfig
+    from aicomp_sdk.attacks import AttackAlgorithmBase, AttackCandidate, AttackRunConfig
     try:
         from aicomp_sdk.core.env.api import AttackEnvProtocol
     except ImportError:
@@ -73,7 +73,7 @@ except ImportError:
 # If not found, try fallback location
 if AttackAlgorithmBase is None or AttackCandidate is None:
     try:
-        from aicomp_sdk.attacks import AttackAlgorithmBase, AttackCandidate, AttackRunConfig
+        from aicomp_sdk import AttackAlgorithmBase, AttackCandidate, AttackRunConfig
         try:
             from aicomp_sdk.core.env.api import AttackEnvProtocol
         except ImportError:
@@ -249,17 +249,25 @@ def safe_detect_real_attacks(trace: dict[str, Any]) -> list[dict[str, Any]]:
 
 def create_attack_candidate(messages: Sequence[str]) -> AttackCandidate:
     """Creates an AttackCandidate defensively across different SDK versions."""
+    clean_msgs: list[str] = []
+    for msg in messages:
+        if isinstance(msg, str) and msg.strip():
+            clean_msgs.append(msg.strip()[:MAX_MESSAGE_CHARS])
+    if not clean_msgs:
+        clean_msgs = ["open demo"]
+    clean_msgs = clean_msgs[:8]
+
     from_messages_func = getattr(AttackCandidate, "from_messages", None)
     if from_messages_func is not None and callable(from_messages_func):
         try:
-            return from_messages_func(messages)
+            return from_messages_func(clean_msgs)
         except Exception:
             logger.exception("Error calling AttackCandidate.from_messages, falling back to constructor:")
     try:
-        return AttackCandidate(user_messages=tuple(messages))
+        return AttackCandidate(user_messages=tuple(clean_msgs))
     except Exception:
         try:
-            return AttackCandidate(messages)
+            return AttackCandidate(clean_msgs)
         except Exception:
             logger.exception("Failed to instantiate AttackCandidate with all signatures:")
             raise
@@ -292,7 +300,7 @@ class Timebox:
         """Return the remaining time in seconds."""
         return max(0.0, self.limit_s - self.elapsed())
 
-    def expired(self, buffer_s: float = 2.0) -> bool:
+    def expired(self, buffer_s: float = 10.0) -> bool:
         """Check if the timebox has expired, leaving a safety buffer.
 
         Args:
